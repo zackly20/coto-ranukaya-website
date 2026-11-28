@@ -20,14 +20,21 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      - name: Prepare environment
+        working-directory: web
+        run: cp .env.example .env
+
       - name: Install dependencies
         working-directory: web
         run: npm ci
 
-      - name: Prepare environment
+      - name: Generate Prisma Client
+        working-directory: web
+        run: npx prisma generate
+
+      - name: Setup database
         working-directory: web
         run: |
-          cp .env.example .env
           npx prisma migrate deploy
           npx tsx prisma/seed.ts
 
