@@ -16,6 +16,7 @@ Website pemesanan restoran lengkap (customer + dashboard admin) — **open sourc
 > - Urutan CI diperbaiki: `.env` disalin sebelum install → `prisma generate` → migrate → seed → typecheck → build
 > - **Hardening keamanan:** `AUTH_SECRET` wajib (tanpa fallback), `ADMIN_PASSWORD` wajib di production, rate limit login/order/ulasan, kode pesanan memakai RNG kriptografi, security headers (CSP, nosniff, frame deny)
 > - **Bug order diperbaiki:** sebelumnya semua checkout gagal (500) karena field `notes` dikirim ke tabel `orders` padahal tidak ada kolomnya; sekarang catatan disimpan per item di `order_items`
+> - **Bug homepage diperbaiki:** sebelumnya `/` menampilkan halaman starter Next.js default (`src/app/page.tsx`) karena bertabrakan dengan `app/(customer)/page.tsx`; file default dihapus sehingga homepage restoran sekarang tampil benar
 > - `npm run typecheck` ✅ dan `npm run build` ✅ lolos
 >
 > **Hasil uji keamanan (28 Nov 2026):**
