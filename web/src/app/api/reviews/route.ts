@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
+  const limited = rateLimit(`review:${clientIp(req)}`, 5, 10 * 60 * 1000);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Terlalu banyak ulasan. Coba lagi nanti." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfter) } }
+    );
+  }
+
   const b = (await req.json()) ?? {};
   const customerName = String(b.customerName ?? "").trim();
   const comment = String(b.comment ?? "").trim();

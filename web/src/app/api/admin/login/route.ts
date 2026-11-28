@@ -2,8 +2,17 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { signAdmin } from "@/lib/auth";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
+  const limited = rateLimit(`login:${clientIp(req)}`, 5, 15 * 60 * 1000);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan.login. Coba lagi nanti." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfter) } }
+    );
+  }
+
   const { email, password } = (await req.json()) ?? {};
   if (!email || !password)
     return NextResponse.json({ error: "Email dan password wajib diisi." }, { status: 400 });

@@ -1,7 +1,17 @@
+import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
+  const limited = rateLimit(`order:${clientIp(req)}`, 10, 10 * 60 * 1000);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pesanan. Coba lagi nanti." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfter) } }
+    );
+  }
+
   try {
     const body = await req.json();
     const {
@@ -68,12 +78,12 @@ export async function POST(req: Request) {
       };
     });
 
-    // --- Order code: CR-YYMMDD-XXXX (Coto Ranukaya) ---
+    // --- Order code: CR-YYMMDD-XXXXXX (6 digit, RNG kriptografi) ---
     const now = new Date();
     const yy = String(now.getFullYear()).slice(-2);
     const mm = String(now.getMonth() + 1).padStart(2, "0");
     const dd = String(now.getDate()).padStart(2, "0");
-    const rand = Math.floor(1000 + Math.random() * 9000);
+    const rand = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const orderCode = `CR-${yy}${mm}${dd}-${rand}`;
 
     const order = await db.order.create({
@@ -88,8 +98,7 @@ export async function POST(req: Request) {
         total,
         paymentMethod,
         orderStatus: "received",
-        // @ts-expect-error notes kolom level order tidak ada di DB; catatan per item di order_items
-        notes,
+        // Catatan disimpan per item di order_items (bukan kolom level order)
         items: { create: orderItems },
       },
     });

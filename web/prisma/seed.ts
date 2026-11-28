@@ -5,7 +5,19 @@ const prisma = new PrismaClient();
 
 async function main() {
   // --- Admin user ---
-  const passwordHash = await bcrypt.hash("admin123", 10);
+  // Di production ADMIN_PASSWORD wajib di-set. Untuk lokal boleh pakai
+  // default hanya jika NODE_ENV bukan "production".
+  const adminPassword =
+    process.env.ADMIN_PASSWORD ??
+    (process.env.NODE_ENV === "production"
+      ? null
+      : "admin123");
+  if (!adminPassword) {
+    throw new Error(
+      "ADMIN_PASSWORD wajib di-set saat seed di production. Gunakan password acak yang kuat."
+    );
+  }
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
   await prisma.user.upsert({
     where: { email: "admin@cotoranukaya.com" },
     update: {},
